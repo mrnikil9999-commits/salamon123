@@ -1,6 +1,7 @@
 package zenith.zov.music;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -15,15 +16,36 @@ public final class MusicPlayerScreen extends Screen {
     }
 
     @Override
+    protected void init() {
+        int cx = this.width / 2;
+        int bottom = ZenithMusicClient.config.yOffset + Math.round(114 * ZenithMusicClient.config.scale);
+        int row = Math.min(this.height - 46, bottom + 42);
+        MusicConfig cfg = ZenithMusicClient.config;
+        addOption(cx - 118, row, "Glass: " + (cfg.liquidGlass ? "ON" : "OFF"), () -> cfg.liquidGlass = !cfg.liquidGlass);
+        addOption(cx + 2, row, "Waves: " + (cfg.waves ? "ON" : "OFF"), () -> cfg.waves = !cfg.waves);
+        addOption(cx - 118, row + 22, "Island: " + (cfg.enabled ? "ON" : "OFF"), () -> cfg.enabled = !cfg.enabled);
+        addOption(cx + 2, row + 22, "Accent: " + (cfg.accent == 0xff7300ff ? "Purple" : "Blue"),
+                () -> cfg.accent = cfg.accent == 0xff7300ff ? 0xff60a5fa : 0xff7300ff);
+    }
+
+    private void addOption(int x, int y, String label, Runnable change) {
+        this.addRenderableWidget(Button.builder(Component.literal(label), button -> {
+            change.run();
+            ZenithMusicClient.config.save();
+            this.rebuildWidgets();
+        }).bounds(x, y, 116, 20).build());
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         // Transparent, mouse-enabled music overlay: does not replace the Minecraft HUD or pause game.
         MusicRenderer.drawPill(graphics, this.minecraft, true);
         MusicRenderer.drawCard(graphics, this.minecraft, mouseX, mouseY);
 
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
         int cx = this.width / 2;
         int cardBottom = ZenithMusicClient.config.yOffset + Math.round(114 * ZenithMusicClient.config.scale);
-        graphics.text(this.font, "ЛКМ: кнопки • Esc: закрыть", cx - 84, cardBottom + 8, 0xffb7bac8, false);
-        graphics.text(this.font, "[G] Glass  [V] Waves  [B] Show/Hide", cx - 104, cardBottom + 21, 0xffb7bac8, false);
+        graphics.text(this.font, "Управление: кнопки плеера • Esc: закрыть", cx - 112, cardBottom + 6, 0xffb7bac8, false);
         if (ZenithMusicClient.media.current() == null) {
             graphics.text(this.font, "Запустите музыку в Spotify или браузере", cx - 123, cardBottom + 36, 0xffffbca6, false);
         }
@@ -46,12 +68,6 @@ public final class MusicPlayerScreen extends Screen {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        // Controls are also available as normal configurable Minecraft keybinds.
-        return super.keyPressed(event);
     }
 
     @Override
