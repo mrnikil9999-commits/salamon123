@@ -26,6 +26,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgl1 libglx-mesa0 mesa-utils mesa-vulkan-drivers libx11-6 libxext6 libxi6 libxrandr2 libxrender1 libxfixes3 libxcursor1 libasound2t64 || true
+      - name: Install original Zenith graphic assets
+        run: python3 tools/install_original_zenith_assets.py
       - name: Start Minecraft and exercise music shader/card
         shell: bash
         env:
@@ -38,8 +40,8 @@ jobs:
         run: |
           set +e
           timeout -s INT 100s xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render' bash -c 'glxinfo -B > /tmp/zenith-glxinfo.log 2>&1; gradle --no-daemon runClient --stacktrace' > client-smoke.log 2>&1
-          cat /tmp/zenith-glxinfo.log || true
           EXIT_CODE=$?
+          cat /tmp/zenith-glxinfo.log || true
           set -e
           echo "Minecraft process exit code: $EXIT_CODE" | tee -a client-smoke.log
           grep -Ei 'zenithmusic|render thread|Shader|Vulkan|OpenGL|ERROR|Exception|Minecraft' client-smoke.log | tail -100 || true

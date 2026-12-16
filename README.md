@@ -31,13 +31,30 @@ The original reference code was `MusicStatus.java` and `MusicPlayerCard.java` fr
 - The Zenith source archive originally specifies *All rights reserved*. Redistribute the port only if you have the requisite rights to the original source.
 - System-media control works only where MediaPlayerInfo and the player support it. A passing Gradle build is not equivalent to a verified run in Minecraft / Spotify on a user's machine.
 
-## Reproducing original Zenith font assets
+## Original source assets and reproducible builds
 
-The music mod supports Zenith's exact MTSDF atlas, glyph metrics, Unicode and kerning. The source archive was uploaded to the ChatGPT conversation and its original PNG files are **not included in this GitHub branch** by default. Therefore normal GitHub Actions builds can fall back to the vanilla font. To import the original files from the user's supplied archive (which is RAR5 despite its .zip filename):
+All 52 resources from the uploaded Zenith 1.21.8 archive are now stored in
+`tools/zenith-original-graphics-assets.zip` (SHA-256:
+`1d669700908367896cbb696740e1a6c52ea5962c609c6f1db75c2cd03ef4b3d0`).
+GitHub Actions verifies and extracts them automatically before compiling.
 
-```bash
-python tools/import_original_zenith_assets.py "path/to/zenith 1.21.8 ported dynamic island src.zip"
-gradle clean build
-```
+- Six original MTSDF font atlases: PNGs and matching JSON kerning/metrics.
+- Five original Zenith icon/texture PNGs.
+- Three model `.params` files from the original client (included for source
+  completeness, **not executed** by the music-only overlay).
+- All legacy original shader sources and includes, retained under
+  `assets/zenithmusic/zenith_1_21_8_original/`.
+- Functional 26.3 adaptations: SDF/squircle, rounded album artwork, MSDF
+  font pipeline, single-pass 81-tap blurred-glass rendering and original cubic
+  easing timings. The old 1.21.8 shaders in the reference folder are **not**
+  loadable by 26.3 unchanged.
 
-This imports all six original MTSDF atlas PNG/JSON pairs, plus original shader source reference copies, leaving unrelated client modules out of the mod. It **does not** mean the original multi-pass Kawase pipeline is already running: the current port uses the original Zenith 81-sample rounded blur kernel with a separate safe GPU snapshot, rather than a multi-pass Kawase down/up chain. The GPU snapshot requires a working graphics backend and needs runtime testing in the user's Minecraft modpack. All copyright remains with its owners.
+Use **M** to toggle the card, **J/K/L** to control music, **O** for the island.
+While the card is open, **G** toggles glass, **V** toggles waves, **B** toggles
+blur. All remaining settings are in `config/zenith-music-island.json`.
+
+A normal GitHub Actions build now includes the original graphics assets by
+default. Rendering under a real OpenGL/Vulkan display and all Windows media
+sessions still need hands-on testing. The original multi-pass Kawase pipeline,
+Zenith's other client modules and neural models' runtime are **not**
+represented as fully ported here.

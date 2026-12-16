@@ -49,7 +49,7 @@ public final class ZenithMusicClient implements ClientModInitializer {
 
             while (player.consumeClick()) {
                 if (client.gui.screen() instanceof MusicPlayerScreen) {
-                    client.gui.setScreen(null);
+                    ((MusicPlayerScreen)client.gui.screen()).onClose();
                 } else {
                     client.gui.setScreen(new MusicPlayerScreen(client.gui.screen()));
                 }
