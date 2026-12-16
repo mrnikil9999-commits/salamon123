@@ -30,7 +30,7 @@ void main() {
     vec3 sum = texture(Sampler0, clamp(backdropUV,0.001,0.999)).rgb;
     const float tau = 6.28318530718;
     const float stepAngle = tau/16.0;
-    const float blurRadius = 6.0;
+    const float blurRadius = 12.0;
     for(int dir=0; dir<16; dir++) {
         float a=float(dir)*stepAngle;
         vec2 vec=vec2(cos(a),sin(a))*texel*blurRadius;
@@ -39,6 +39,6 @@ void main() {
         }
     }
     vec3 avg = sum / 81.0;
-    vec3 glass = mix(avg,vec3(0.078,0.080,0.091),0.30);
+    vec3 glass = mix(avg,fillColor.rgb,0.30);
     OutColor = vec4(glass, fillColor.a * cover) * ColorModulator;
 }

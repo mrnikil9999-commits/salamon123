@@ -52,7 +52,7 @@ public final class ZenithBackdropBlur {
     private ZenithBackdropBlur() {}
 
     public static void render(GuiGraphicsExtractor g,float x,float y,float width,float height,
-                              float cornerRadius,float opacity) {
+                              float cornerRadius,int tint,float opacity) {
         if(disabled || opacity <= 0.005f || width <= 0 || height <= 0) return;
         try {
             Minecraft mc=Minecraft.getInstance();
@@ -79,7 +79,7 @@ public final class ZenithBackdropBlur {
                 (int)Math.ceil(width)+2,(int)Math.ceil(height)+2).transformMaxBounds(pose);
             ((GuiGraphicsExtractorAccessor)g).zenithmusic$getGuiRenderState()
                 .addGuiElement(new Element(pose,x,y,x+width,y+height,radius,
-                    ((int)(Math.min(1f,opacity)*255f)<<24)|0x00ffffff,
+                    ((int)(Math.min(1f,opacity)*255f)<<24)|(tint & 0x00ffffff),
                     textureView,sampler,bounds));
         } catch(Throwable e) {
             disabled=true;

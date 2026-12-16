@@ -11,7 +11,7 @@ import zenith.zov.music.graphics.ZenithMsdfFont.Weight;
 
 public final class MusicRenderer {
     // Measured from the original Zenith MusicStatus and MusicPlayerCard (Minecraft 1.21.8).
-    public static final int PILL_H = 16;
+    public static final int PILL_H = 15;
     public static final int CARD_W = 160;
     public static final int CARD_H = 95;
     public static final int CARD_GAP = 3;
@@ -42,8 +42,8 @@ public final class MusicRenderer {
 
     public static int pillWidth(Minecraft mc, MediaService.Track track) {
         if (track == null) return 48;
-        String t = clip(mc, track.title(), 89);
-        return Math.max(52, Math.min(125, 6 + 10 + 4 + mc.font.width(t) + 6));
+        String t = truncate(track.title(),Weight.BOLD,7.0f,90.0f);
+        return Math.max(26, Math.round(26.0f+ZenithMsdfFont.width(t,Weight.BOLD,7.0f)));
     }
 
     public static void drawPill(GuiGraphicsExtractor g, Minecraft mc, boolean animated) {
@@ -62,10 +62,11 @@ public final class MusicRenderer {
         int y = config.yOffset;
 
         // Original Zenith pill is dark, very compact, with subtle inset glass and purple accents.
-        if(config.backdropBlur && config.liquidGlass) ZenithBackdropBlur.render(g,x,y,w,h,h*.42f,currentAlpha);
+        if(config.backdropBlur) ZenithBackdropBlur.render(g,x,y,w,h,h*.42f,
+                config.liquidGlass ? 0xfff0f0f0 : 0xff151515,currentAlpha);
         pill(g, x - 1, y + 1, w + 2, h + 2, h*0.42f, fade(0x66000000, currentAlpha));
-        pill(g, x, y, w, h, h*0.42f, fade(config.liquidGlass ? 0xb5e7edff : 0xe8151515, currentAlpha));
-        pill(g, x + 1, y + 1, w - 2, h - 2, h*0.38f, fade(config.liquidGlass ? 0x4fffffff : 0x66252525, currentAlpha));
+        pill(g, x, y, w, h, h*0.42f, fade(config.liquidGlass ? 0x18ffffff : 0xd8151515, currentAlpha));
+        pill(g, x + 1, y + 1, w - 2, h - 2, h*0.38f, fade(config.liquidGlass ? 0x18ffffff : 0x28ffffff, currentAlpha));
 
         if (t == null) {
             center(g, mc, "ZENITH", x + w / 2, y + (h - 8) / 2, fade(0xffffffff, currentAlpha));
@@ -76,7 +77,7 @@ public final class MusicRenderer {
         drawArtwork(g, artX, artY, art, config.accent, currentAlpha);
         int textColor = config.liquidGlass ? fade(0xff14151e, currentAlpha) : fade(0xfff9f8ff, currentAlpha);
         int tx = artX + art + Math.round(4 * scale);
-        String title = clip(mc, t.title(), Math.max(10, w - (tx - x) - 6));
+        String title = truncate(t.title(),Weight.BOLD,7.0f*scale,90.0f*scale);
         ZenithMsdfFont.draw(g, Weight.BOLD, title, tx, y + (h - 8) / 2f, 7.0f*scale, textColor);
         if (config.waves && t.playing()) waves(g, x + w + Math.round(6 * scale), y + h / 2, config.accent, scale, currentAlpha);
     }
@@ -96,9 +97,10 @@ public final class MusicRenderer {
         float zoom = .84f + .16f * a;
         g.pose().scale(zoom, zoom);
         g.pose().translate(-cx, -y + 6f * (1f - a));
-        if(config.backdropBlur && config.liquidGlass) ZenithBackdropBlur.render(g,x,y,w,h,12f*config.scale,a);
+        if(config.backdropBlur) ZenithBackdropBlur.render(g,x,y,w,h,12f*config.scale,
+                config.liquidGlass ? 0xfff0f0f0 : 0xff1a1a1a,a);
         pill(g, x - 2, y + 2, w + 4, h + 4, 14f*config.scale, fade(0x7d000000, a));
-        pill(g, x, y, w, h, 12f*config.scale, fade(config.liquidGlass ? 0xe2f3f5ff : 0xf21a1a1e, a));
+        pill(g, x, y, w, h, 12f*config.scale, fade(config.liquidGlass ? 0xccf0f0f0 : 0xee1a1a1a, a));
         pill(g, x + 1, y + 1, w - 2, h - 2, 11f*config.scale, fade(config.liquidGlass ? 0x66ffffff : 0x44333b46, a));
         int fg = config.liquidGlass ? 0xff101521 : 0xfff7f7ff;
         int secondary = config.liquidGlass ? 0xff5e677c : 0xffa6a6b1;
@@ -110,8 +112,8 @@ public final class MusicRenderer {
         drawArtwork(g, ax, ay, art, config.accent, 1f);
         int tx = ax + art + pad;
         int max = w - (tx - x) - pad;
-        String title = t == null ? "Нет активного трека" : clip(mc, t.title(), max);
-        String artist = t == null ? "Spotify / браузер / плеер" : clip(mc, t.artist(), max);
+        String title = t == null ? "Нет активного трека" : truncate(t.title(),Weight.BOLD,6.0f*config.scale,max);
+        String artist = t == null ? "Spotify / браузер / плеер" : truncate(t.artist(),Weight.REGULAR,5.0f*config.scale,max);
         ZenithMsdfFont.draw(g, Weight.BOLD, title, tx, ay+2, 6.0f*config.scale, fg);
         ZenithMsdfFont.draw(g, Weight.REGULAR, artist, tx, ay+11*config.scale, 5.0f*config.scale, secondary);
 
@@ -183,7 +185,7 @@ public final class MusicRenderer {
                 // Gracefully fall back on the original Zenith purple placeholder.
             }
         }
-        pill(g, x, y, sz, sz, sz*0.2f, fade(accent, alpha));
+        pill(g, x, y, sz, sz, sz*0.2f, fade(sz>=18 ? 0xff2a2a2a : accent, alpha));
         if (sz >= 18) center(g, Minecraft.getInstance(), "♫", x + sz/2, y + (sz-8)/2, 0xffffffff);
     }
 
@@ -192,6 +194,16 @@ public final class MusicRenderer {
         String str = text;
         while (!str.isEmpty() && mc.font.width(str) > pixels) str = str.substring(0, str.length()-1);
         return str.equals(text) ? str : str.isEmpty() ? "" : str.length() > 1 ? str.substring(0, str.length()-1) + "…" : "…";
+    }
+
+    private static String truncate(String text,Weight font,float size,float maxWidth) {
+        if(text==null) return "";
+        if(ZenithMsdfFont.width(text,font,size) <= maxWidth) return text;
+        String str=text;
+        while(str.length()>1 && ZenithMsdfFont.width(str+"..",font,size)>maxWidth) {
+            str=str.substring(0,str.length()-1);
+        }
+        return str+"..";
     }
 
     private static void waves(GuiGraphicsExtractor g, int x, int middleY, int accent, float scale, float alpha) {
