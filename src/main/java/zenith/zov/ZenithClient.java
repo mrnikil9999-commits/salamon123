@@ -22,13 +22,13 @@ public final class ZenithClient implements ClientModInitializer {
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "general"));
         KeyMapping settings = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.zenithdlc.settings", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category)
+            new KeyMapping("key.zenithdlc.settings", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category)
         );
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.zenithdlc.toggle", InputConstants.Type.KEYSYM, InputConstants.KEY_O, category)
+            new KeyMapping("key.zenithdlc.toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category)
         );
         KeyMapping notify = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.zenithdlc.notify", InputConstants.Type.KEYSYM, InputConstants.KEY_P, category)
+            new KeyMapping("key.zenithdlc.notify", InputConstants.Type.KEYBOARD, InputConstants.KEY_P, category)
         );
 
         HudElementRegistry.attachElementBefore(
