@@ -6,6 +6,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import zenith.zov.music.graphics.ZenithSdf;
 import zenith.zov.music.graphics.ZenithBackdropBlur;
+import zenith.zov.music.graphics.ZenithMsdfFont;
+import zenith.zov.music.graphics.ZenithMsdfFont.Weight;
 
 public final class MusicRenderer {
     // Measured from the original Zenith MusicStatus and MusicPlayerCard (Minecraft 1.21.8).
@@ -75,7 +77,7 @@ public final class MusicRenderer {
         int textColor = config.liquidGlass ? fade(0xff14151e, currentAlpha) : fade(0xfff9f8ff, currentAlpha);
         int tx = artX + art + Math.round(4 * scale);
         String title = clip(mc, t.title(), Math.max(10, w - (tx - x) - 6));
-        g.text(mc.font, title, tx, y + (h - 8) / 2, textColor, false);
+        ZenithMsdfFont.draw(g, Weight.BOLD, title, tx, y + (h - 8) / 2f, 7.0f*scale, textColor);
         if (config.waves && t.playing()) waves(g, x + w + Math.round(6 * scale), y + h / 2, config.accent, scale, currentAlpha);
     }
 
@@ -110,8 +112,8 @@ public final class MusicRenderer {
         int max = w - (tx - x) - pad;
         String title = t == null ? "Нет активного трека" : clip(mc, t.title(), max);
         String artist = t == null ? "Spotify / браузер / плеер" : clip(mc, t.artist(), max);
-        g.text(mc.font, title, tx, ay + 2, fg, true);
-        g.text(mc.font, artist, tx, ay + Math.round(14 * config.scale), secondary, false);
+        ZenithMsdfFont.draw(g, Weight.BOLD, title, tx, ay+2, 6.0f*config.scale, fg);
+        ZenithMsdfFont.draw(g, Weight.REGULAR, artist, tx, ay+11*config.scale, 5.0f*config.scale, secondary);
 
         int barX = x + pad;
         int barW = w - pad * 2;
@@ -120,9 +122,9 @@ public final class MusicRenderer {
         double prog = t != null && t.durationMs() > 0L ? Math.max(0d, Math.min(1d, (double)t.positionMs()/t.durationMs())) : 0d;
         float smoothProgress = PROGRESS.update((float)prog);
         if (smoothProgress > .001f) pill(g, barX, barY, Math.max(1,Math.round(barW*smoothProgress)), Math.max(2,Math.round(2.5f*config.scale)), 1.25f, fade(config.liquidGlass ? 0xff111111 : 0xffffffff, a));
-        g.text(mc.font, time(t == null ? 0 : t.positionMs()), barX, barY + 5, secondary, false);
+        ZenithMsdfFont.draw(g, Weight.REGULAR, time(t == null ? 0 : t.positionMs()), barX, barY + 5, 4.5f*config.scale, secondary);
         String duration = time(t == null ? 0 : t.durationMs());
-        g.text(mc.font, duration, barX + barW - mc.font.width(duration), barY + 5, secondary, false);
+        ZenithMsdfFont.draw(g, Weight.REGULAR, duration, barX + barW - ZenithMsdfFont.width(duration,Weight.REGULAR,4.5f*config.scale), barY + 5, 4.5f*config.scale, secondary);
 
         int buttonSize = Math.round(18 * config.scale);
         int by = barY + Math.round(15 * config.scale);
@@ -205,7 +207,8 @@ public final class MusicRenderer {
     }
 
     private static void center(GuiGraphicsExtractor g, Minecraft mc, String t, int centerX, int y, int color) {
-        g.text(mc.font, t, centerX - mc.font.width(t)/2, y, color, false);
+        float width=ZenithMsdfFont.width(t,Weight.BOLD,6.0f);
+        ZenithMsdfFont.draw(g,Weight.BOLD,t,centerX-width/2,y,6f,color);
     }
     private static int fade(int color, float a) {
         return (((int)(((color>>>24)&255) * Math.max(0,Math.min(1,a))))<<24) | (color&0xffffff);
