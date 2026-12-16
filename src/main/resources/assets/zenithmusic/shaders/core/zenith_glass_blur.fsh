@@ -5,7 +5,6 @@
 
 layout(location=0) in vec2 localPosition;
 layout(location=1) flat in vec2 halfExtent;
-layout(location=2) in vec2 backdropUV;
 layout(location=3) in vec4 fillColor;
 layout(location=0) out vec4 OutColor;
 uniform sampler2D Sampler0;
@@ -27,6 +26,12 @@ void main() {
     if(cover <= .001) discard;
     vec2 texel = 1.0 / vec2(textureSize(Sampler0,0));
     // Original Zenith glass: high-quality radial kernel with a soft dark wash.
+    // Sample exactly the screen pixel covered by this fragment.
+    // The old shader forgot the +0.5 clip-space UV offset, which sampled
+    // unrelated parts of the render target and made glass look solid.
+    // gl_FragCoord uses the current GPU framebuffer coordinate convention,
+    // keeping the source aligned on OpenGL and Vulkan.
+    vec2 backdropUV = gl_FragCoord.xy / vec2(textureSize(Sampler0,0));
     vec3 sum = texture(Sampler0, clamp(backdropUV,0.001,0.999)).rgb;
     const float tau = 6.28318530718;
     const float stepAngle = tau/16.0;

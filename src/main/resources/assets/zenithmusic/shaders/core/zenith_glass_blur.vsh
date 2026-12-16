@@ -9,7 +9,6 @@ layout(location=1) in vec2 UV0;
 layout(location=2) in vec4 Color;
 layout(location=0) out vec2 localPosition;
 layout(location=1) flat out vec2 halfExtent;
-layout(location=2) out vec2 backdropUV;
 layout(location=3) out vec4 fillColor;
 
 void main() {
@@ -17,7 +16,5 @@ void main() {
     gl_Position = ProjMat * projected;
     localPosition = UV0;
     halfExtent = abs(UV0)-1.0;
-    backdropUV = vec2(projected.x * ProjMat[0][0] * 0.5,
-                      projected.y * -ProjMat[1][1] * 0.5);
     fillColor = Color;
 }
