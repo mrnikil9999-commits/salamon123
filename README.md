@@ -13,8 +13,6 @@ original Zenith assets. A live Minecraft renderer test (real Windows session
 and OpenGL/Vulkan GPU) is still required to establish full visual parity.
 
 
-**Version 1.3.0:** Original 52-file graphics resource snapshot is committed in `tools/zenith-original-graphics-assets.zip` and automatically unpacked/verified by the GitHub Actions build. This includes all original Zenith MSDF PNG/JSON metrics, icons, legacy shader sources, and the 3 neural model files; the music UI now registers its MTSDF atlas textures directly to avoid resource-location incompatibilities in 26.3. The compiled JAR has original assets and safe library packaging without ASM duplicates. **This is not a verified 100% port of the whole Zenith graphical engine:** non-music graphics modules, multi-pass Kawase and models' runtime implementations are not part of this music-only mod. OpenGL/Vulkan visuals remain unverified in a live Minecraft session.
-
 **Music-only** port of the original Zenith Dynamic Island music components from the supplied Minecraft 1.21.8 archive. Replaces the earlier demo HUD completely: **no clock, XYZ, health, event popups, wardrobe or other Zenith client modules**.
 
 The original reference code was `MusicStatus.java` and `MusicPlayerCard.java` from the Zenith archive. The port retains the 15px music pill, 10px album art, title ellipsis, 4 oscillating purple bars, 160 × 95 player-card layout, artwork/title/artist/progress/play/pause/previous/next, muted dark glass palette and optional light liquid-glass treatment. Rendering and input are rewritten for 26.3 because 1.21.8's `DrawContext`, shader pipeline and input events no longer work.
@@ -55,7 +53,7 @@ The original Zenith atlas PNGs/JSON, textures, models and legacy shader files ar
 - All legacy original shader sources and includes, retained under
   `assets/zenithmusic/zenith_1_21_8_original/`.
 - Functional 26.3 adaptations: SDF/squircle, rounded album artwork, MSDF
-  font pipeline, single-pass 81-tap blurred-glass rendering and original cubic
+  font pipeline, four-pass dual-Kawase down/up blur and original cubic
   easing timings. The old 1.21.8 shaders in the reference folder are **not**
   loadable by 26.3 unchanged.
 
@@ -64,8 +62,9 @@ While the card is open, **G** toggles glass, **V** toggles waves, **B** toggles
 blur, **H** switches between the original Zenith font rasterizer and Minecraft's
 fallback font (useful for diagnosing a driver-specific font rendering problem). All remaining settings are in `config/zenith-music-island.json`.
 
-A normal GitHub Actions build now includes the original graphics assets by
-default. Rendering under a real OpenGL/Vulkan display and all Windows media
-sessions still need hands-on testing. The original multi-pass Kawase pipeline,
-Zenith's other client modules and neural models' runtime are **not**
-represented as fully ported here.
+A normal GitHub Actions build includes the original graphics assets by default.
+The four-pass Kawase shader code is compiled by glslangValidator and the 26.3
+PostChain binary ABI is checked by CI. Rendering under a real OpenGL/Vulkan
+display and all Windows media sessions still need hands-on testing. Zenith's
+unrelated client modules and neural model runtimes are intentionally not part
+of this music-only port.
