@@ -28,7 +28,7 @@ jobs:
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgl1 libglx-mesa0 mesa-utils mesa-vulkan-drivers libx11-6 libxext6 libxi6 libxrandr2 libxrender1 libxfixes3 libxcursor1 libasound2t64 || true
       - name: Install original Zenith graphic assets
         run: python3 tools/install_original_zenith_assets.py
-      - name: Start Minecraft and exercise music shader/card
+      - name: Start Minecraft with software Vulkan and exercise music shader/card
         shell: bash
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -36,10 +36,12 @@ jobs:
           __GLX_VENDOR_LIBRARY_NAME: mesa
           GALLIUM_DRIVER: llvmpipe
           SDL_VIDEODRIVER: x11
+          SDL_VIDEO_X11_FORCE_EGL: '1'
+          VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
           JAVA_TOOL_OPTIONS: '-Dzenithmusic.smoke=true'
         run: |
           set +e
-          timeout -s INT 100s xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render' bash -c 'glxinfo -B > /tmp/zenith-glxinfo.log 2>&1; gradle --no-daemon runClient --stacktrace' > client-smoke.log 2>&1
+          timeout -s INT 100s xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render' bash -c 'glxinfo -B > /tmp/zenith-glxinfo.log 2>&1; gradle --no-daemon runClient --args='\''--graphicsBackend vulkan'\'' --stacktrace' > client-smoke.log 2>&1
           EXIT_CODE=$?
           cat /tmp/zenith-glxinfo.log || true
           set -e
