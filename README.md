@@ -1,5 +1,18 @@
 # Zenith Music Island — Minecraft 26.3 Fabric
 
+**Version 1.5.0 — dual Kawase implementation:** the old one-pass 81-tap
+radial glass shader has been replaced with four real PostChain GPU passes
+using the original eight-point `kawase_down` and `kawase_up` weighted
+kernels, at 1/2 -> 1/4 -> 1/2 -> full resolution. The final texture is
+SDF-masked inside the music pill/player; the world is not blurred.
+The pipeline rebuilds on framebuffer resize and catches runtime GPU errors,
+disabling only blur instead of crashing the client.
+
+**Verification note:** GitHub Actions compiles and packages the mod and its
+original Zenith assets. A live Minecraft renderer test (real Windows session
+and OpenGL/Vulkan GPU) is still required to establish full visual parity.
+
+
 **Version 1.3.0:** Original 52-file graphics resource snapshot is committed in `tools/zenith-original-graphics-assets.zip` and automatically unpacked/verified by the GitHub Actions build. This includes all original Zenith MSDF PNG/JSON metrics, icons, legacy shader sources, and the 3 neural model files; the music UI now registers its MTSDF atlas textures directly to avoid resource-location incompatibilities in 26.3. The compiled JAR has original assets and safe library packaging without ASM duplicates. **This is not a verified 100% port of the whole Zenith graphical engine:** non-music graphics modules, multi-pass Kawase and models' runtime implementations are not part of this music-only mod. OpenGL/Vulkan visuals remain unverified in a live Minecraft session.
 
 **Music-only** port of the original Zenith Dynamic Island music components from the supplied Minecraft 1.21.8 archive. Replaces the earlier demo HUD completely: **no clock, XYZ, health, event popups, wardrobe or other Zenith client modules**.

@@ -24,26 +24,11 @@ void main() {
     float aa = max(fwidth(distance),0.00001);
     float cover = 1.0 - smoothstep(-aa * .5, aa * .5, distance);
     if(cover <= .001) discard;
-    vec2 texel = 1.0 / vec2(textureSize(Sampler0,0));
-    // Original Zenith glass: high-quality radial kernel with a soft dark wash.
-    // Sample exactly the screen pixel covered by this fragment.
-    // The old shader forgot the +0.5 clip-space UV offset, which sampled
-    // unrelated parts of the render target and made glass look solid.
-    // gl_FragCoord uses the current GPU framebuffer coordinate convention,
-    // keeping the source aligned on OpenGL and Vulkan.
+    // The full-resolution input is already blurred by FOUR GPU passes:
+    // two Zenith kawase_down followed by two kawase_up.
+    // Only the SDF-masked island/card samples it: the world stays sharp.
     vec2 backdropUV = gl_FragCoord.xy / vec2(textureSize(Sampler0,0));
-    vec3 sum = texture(Sampler0, clamp(backdropUV,0.001,0.999)).rgb;
-    const float tau = 6.28318530718;
-    const float stepAngle = tau/16.0;
-    const float blurRadius = 12.0;
-    for(int dir=0; dir<16; dir++) {
-        float a=float(dir)*stepAngle;
-        vec2 vec=vec2(cos(a),sin(a))*texel*blurRadius;
-        for(int ring=1; ring<=5; ring++) {
-            sum += texture(Sampler0,clamp(backdropUV+vec*(float(ring)/5.0),0.001,0.999)).rgb;
-        }
-    }
-    vec3 avg = sum / 81.0;
-    vec3 glass = mix(avg,fillColor.rgb,0.30);
-    OutColor = vec4(glass, fillColor.a * cover) * ColorModulator;
+    vec3 blurred=texture(Sampler0,clamp(backdropUV,0.001,0.999)).rgb;
+    vec3 glass=mix(blurred,fillColor.rgb,0.30);
+    OutColor=vec4(glass,fillColor.a*cover)*ColorModulator;
 }

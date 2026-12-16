@@ -1,10 +1,8 @@
 package zenith.zov.music.graphics;
 
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
@@ -23,9 +21,9 @@ import org.joml.Matrix3x2fc;
 import zenith.zov.music.mixin.GuiGraphicsExtractorAccessor;
 
 /**
- * Zenith's original masked radial glass blur, 26.3 render-extraction port.
- * Makes a separate snapshot of the main render target before sampling it,
- * avoiding undefined read/write feedback on the active framebuffer.
+ * SDF-masked final composition of the original multi-pass Kawase result.
+ * ZenithKawase renders into a separate persistent GPU target and never
+ * overwrites the world framebuffer, so the background remains sharp.
  */
 public final class ZenithBackdropBlur {
     private static final Identifier SHADER = Identifier.fromNamespaceAndPath("zenithmusic","core/zenith_glass_blur");
@@ -44,34 +42,16 @@ public final class ZenithBackdropBlur {
        .withCull(false)
        .build();
 
-    private static TextureTarget snapshot;
-    private static long lastCaptureMs = -1;
-    private static boolean disabled;
-    private static boolean warned;
 
     private ZenithBackdropBlur() {}
 
     public static void render(GuiGraphicsExtractor g,float x,float y,float width,float height,
                               float cornerRadius,int tint,float opacity) {
-        if(disabled || opacity <= 0.005f || width <= 0 || height <= 0) return;
+        if(opacity <= 0.005f || width <= 0 || height <= 0) return;
         try {
-            Minecraft mc=Minecraft.getInstance();
-            var main=mc.gameRenderer.mainRenderTarget();
-            if(main == null || main.width < 1 || main.height < 1 || main.getColorTextureView() == null) return;
-            if(snapshot == null || snapshot.width != main.width || snapshot.height != main.height) {
-                if(snapshot != null) snapshot.destroyBuffers();
-                snapshot=new TextureTarget("zenith_music_glass",main.width,main.height,GpuFormat.RGBA8_UNORM,null);
-                lastCaptureMs=-1;
-            }
-            // One copy per rendering frame, shared by compact island and expanded card.
-            long now=System.nanoTime();
-            if(lastCaptureMs<0 || now-lastCaptureMs>3_000_000L) {
-                RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
-                    main.getColorTextureView().texture(),
-                    snapshot.getColorTextureView().texture(),0,0,0,0,0,main.width,main.height);
-                lastCaptureMs=now;
-            }
-            var textureView=snapshot.getColorTextureView();
+            // Four-pass Zenith dual-Kawase blur, sampled by a rounded SDF mask.
+            GpuTextureView textureView=ZenithKawase.capture(Minecraft.getInstance());
+            if(textureView==null) return;
             GpuSampler sampler=RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR);
             float radius=Math.max(.02f,Math.min(cornerRadius,Math.min(width,height)*.5f));
             Matrix3x2fc pose=new Matrix3x2f(g.pose());
@@ -82,11 +62,7 @@ public final class ZenithBackdropBlur {
                     ((int)(Math.min(1f,opacity)*255f)<<24)|(tint & 0x00ffffff),
                     textureView,sampler,bounds));
         } catch(Throwable e) {
-            disabled=true;
-            if(!warned) {
-                warned=true;
-                System.err.println("[ZenithMusic] GPU backdrop capture unsupported; glass blur disabled (rounded island remains): "+e);
-            }
+            System.err.println("[ZenithMusic] Kawase glass composite skipped: " + e);
         }
     }
 
