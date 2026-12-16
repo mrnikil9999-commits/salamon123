@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 public final class ZenithMusicClient implements ClientModInitializer {
     public static final String MOD_ID = "zenithmusic";
     public static MusicConfig config;
+    private static boolean smokeScreenOpened;
     public static final MediaService media = new MediaService();
 
     @Override
@@ -34,6 +35,18 @@ public final class ZenithMusicClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath(MOD_ID, "music_island"), MusicRenderer::renderHud);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Headless CI can exercise the full music graphics renderer from title screen.
+            // Never runs in user games without an explicit system property.
+            if (Boolean.getBoolean("zenithmusic.smoke") && !smokeScreenOpened
+                    && client.gui.screen() != null) {
+                smokeScreenOpened = true;
+                config.enabled = true;
+                config.autoHide = false;
+                config.liquidGlass = true;
+                config.backdropBlur = true;
+                client.gui.setScreen(new MusicPlayerScreen(client.gui.screen()));
+            }
+
             while (player.consumeClick()) {
                 if (client.gui.screen() instanceof MusicPlayerScreen) {
                     client.gui.setScreen(null);
