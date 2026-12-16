@@ -25,23 +25,30 @@ jobs:
       - name: Install software OpenGL, Xvfb, SDL runtime
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgl1 libx11-6 libxext6 libxi6 libxrandr2 libxrender1 libxfixes3 libxcursor1 libasound2t64 || true
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgl1 libglx-mesa0 mesa-utils mesa-vulkan-drivers libx11-6 libxext6 libxi6 libxrandr2 libxrender1 libxfixes3 libxcursor1 libasound2t64 || true
       - name: Start Minecraft and exercise music shader/card
         shell: bash
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           MESA_GL_VERSION_OVERRIDE: '4.5'
+          __GLX_VENDOR_LIBRARY_NAME: mesa
+          GALLIUM_DRIVER: llvmpipe
           SDL_VIDEODRIVER: x11
           JAVA_TOOL_OPTIONS: '-Dzenithmusic.smoke=true'
         run: |
           set +e
-          timeout -s INT 100s xvfb-run -a -s '-screen 0 1280x720x24' gradle --no-daemon runClient --stacktrace > client-smoke.log 2>&1
+          timeout -s INT 100s xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render' bash -c 'glxinfo -B > /tmp/zenith-glxinfo.log 2>&1; gradle --no-daemon runClient --stacktrace' > client-smoke.log 2>&1
+          cat /tmp/zenith-glxinfo.log || true
           EXIT_CODE=$?
           set -e
           echo "Minecraft process exit code: $EXIT_CODE" | tee -a client-smoke.log
           grep -Ei 'zenithmusic|render thread|Shader|Vulkan|OpenGL|ERROR|Exception|Minecraft' client-smoke.log | tail -100 || true
-          if grep -Eiq 'MixinApplyError|ShaderCompilationException|Exception in thread|Error compiling shader|Failed to compile shader|Shader reload failed|Could not execute entrypoint' client-smoke.log; then
+          if grep -Eiq 'MixinApplyError|ShaderCompilationException|Exception in thread|Error compiling shader|Failed to compile shader|Shader reload failed|Could not execute entrypoint|Failed to create backend|BackendCreationException' client-smoke.log; then
             echo "Detected shader, mixin or startup failure. Inspect uploaded logs."
+            exit 1
+          fi
+          if ! grep -Eq 'Render thread/INFO.*(OpenGL|Vulkan)|Using graphics backend|Backend initialized|Backend loaded|Created window' client-smoke.log; then
+            echo "No verified graphics backend initialized; cannot claim shader runtime test passed."
             exit 1
           fi
           if [ "$EXIT_CODE" != 124 ] && [ "$EXIT_CODE" != 0 ] && [ "$EXIT_CODE" != 130 ]; then

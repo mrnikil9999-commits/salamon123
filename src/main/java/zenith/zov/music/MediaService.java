@@ -28,6 +28,7 @@ public final class MediaService {
     private final AtomicBoolean started = new AtomicBoolean();
     private volatile Track track;
     private volatile String lastError = "";
+    private volatile boolean mediaBackendUnavailable = false;
     private IMediaSession selectedSession;
     private byte[] lastArtwork;
 
@@ -47,6 +48,7 @@ public final class MediaService {
     public String lastError() { return lastError; }
 
     private void poll() {
+        if (mediaBackendUnavailable) return;
         try {
             List<IMediaSession> sessions = new ArrayList<>(MediaPlayerInfo.Instance.getMediaSessions());
             // Original Zenith MusicStatus chooses an actively playing session before a paused one.
@@ -77,10 +79,19 @@ public final class MediaService {
                 lastError = message;
                 System.err.println("[ZenithMusic] Media session: " + message);
             }
+            // Native media-session backend may be absent on CI/Linux or unsupported OS.
+            // Avoid retrying a failed static initializer on every 400 ms poll.
+            if (error instanceof ExceptionInInitializerError || error instanceof NoClassDefFoundError
+                    || error instanceof UnsatisfiedLinkError) {
+                mediaBackendUnavailable = true;
+                selectedSession = null;
+                executor.shutdown();
+            }
         }
     }
 
     public void command(Command command) {
+        if (mediaBackendUnavailable || executor.isShutdown()) return;
         executor.execute(() -> {
             try {
                 IMediaSession session = selectedSession;
