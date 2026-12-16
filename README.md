@@ -33,10 +33,7 @@ The original reference code was `MusicStatus.java` and `MusicPlayerCard.java` fr
 
 ## Original source assets and reproducible builds
 
-All 52 resources from the uploaded Zenith 1.21.8 archive are now stored in
-`tools/zenith-original-graphics-assets.zip` (SHA-256:
-`1d669700908367896cbb696740e1a6c52ea5962c609c6f1db75c2cd03ef4b3d0`).
-GitHub Actions verifies and extracts them automatically before compiling.
+The original Zenith atlas PNGs/JSON, textures, models and legacy shader files are now tracked as individual files in the repository under `src/main/resources/assets/zenithmusic/` (restored from the user's previous source-based build). Every normal GitHub Actions build includes them without fetching external artifacts.
 
 - Six original MTSDF font atlases: PNGs and matching JSON kerning/metrics.
 - Five original Zenith icon/texture PNGs.

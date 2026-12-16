@@ -21,14 +21,18 @@ public final class MusicRenderer {
     private static final ZenithAnimation PROGRESS = new ZenithAnimation(300, ZenithAnimation.Ease.CUBIC_OUT, 0f);
     private static final ZenithAnimation[] WAVES = new ZenithAnimation[4];
     private static final ZenithAnimation[] HOVERS = new ZenithAnimation[3];
-    private static final int[] LAST_HOVERS = new int[3];
     private static boolean cardVisible = false;
 
     static {
         for (int i=0; i<4; i++) WAVES[i] = new ZenithAnimation(50, ZenithAnimation.Ease.CUBIC_OUT, 0f);
         for (int i=0; i<3; i++) HOVERS[i] = new ZenithAnimation(100, ZenithAnimation.Ease.CUBIC_OUT, 0f);
     }
-    public static void setCardVisible(boolean visible) { cardVisible = visible; }
+    public static void setCardVisible(boolean visible) {
+        cardVisible = visible;
+        // Start the transition *before* swapping screens: the close animation
+        // then continues on the regular HUD instead of disappearing abruptly.
+        CARD_EXPAND.update(visible ? 1f : 0f);
+    }
 
 
     private MusicRenderer() {}
@@ -38,6 +42,11 @@ public final class MusicRenderer {
         if (mc.gui.screen() instanceof MusicPlayerScreen) return;
         if (mc.player == null || mc.gui.hud.isHidden()) return;
         drawPill(graphics, mc, true);
+        // Original MusicPlayerCard remains visible during its 300 ms CUBIC_OUT
+        // closing animation, even after the interactive screen was dismissed.
+        if (CARD_EXPAND.value() > 0.01f) {
+            drawCard(graphics, mc, -999, -999);
+        }
     }
 
     public static int pillWidth(Minecraft mc, MediaService.Track track) {
@@ -210,7 +219,10 @@ public final class MusicRenderer {
             }
         }
         pill(g, x, y, sz, sz, sz*0.2f, fade(sz>=18 ? 0xff2a2a2a : accent, alpha));
-        if (sz >= 18) center(g, Minecraft.getInstance(), "♫", x + sz/2, y + (sz-8)/2, 0xffffffff);
+        // The exact Zenith source texture is bundled and tracked in Git.
+        // Match MusicStatus's original default artwork when no cover exists.
+        ZenithSdf.texture(g, Identifier.fromNamespaceAndPath("zenithmusic","icons/avatarmusic"),
+                x,y,sz,sz,sz<=12?2.5f:8f,fade(0xffffffff,alpha));
     }
 
     static String clip(Minecraft mc, String text, int pixels) {
