@@ -38,6 +38,8 @@ jobs:
           done
       - name: Build music island
         run: gradle --no-daemon clean build --stacktrace
+      - name: Verify actual Minecraft 26.3 PostChain binary ABI
+        run: python3 tools/test_kawase_abi.py
       - name: Verify the final mod JAR
         run: python3 tools/verify_music_jar.py
       - name: Prepare single installable JAR
