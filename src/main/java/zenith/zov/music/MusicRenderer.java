@@ -3,7 +3,6 @@ package zenith.zov.music;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import zenith.zov.music.graphics.ZenithSdf;
 
@@ -19,6 +18,7 @@ public final class MusicRenderer {
     private static final ZenithAnimation PROGRESS = new ZenithAnimation(300, ZenithAnimation.Ease.CUBIC_OUT, 0f);
     private static final ZenithAnimation[] WAVES = new ZenithAnimation[4];
     private static final ZenithAnimation[] HOVERS = new ZenithAnimation[3];
+    private static final int[] LAST_HOVERS = new int[3];
     private static boolean cardVisible = false;
 
     static {
@@ -86,6 +86,12 @@ public final class MusicRenderer {
         int w = Math.round(CARD_W * config.scale), h = Math.round(CARD_H * config.scale);
         int x = cx - w / 2;
         int y = config.yOffset + Math.round((PILL_H + CARD_GAP) * config.scale);
+        // Original Zenith card expands from the pill with 300 ms CUBIC_OUT.
+        g.pose().pushMatrix();
+        g.pose().translate(cx, y);
+        float zoom = .84f + .16f * a;
+        g.pose().scale(zoom, zoom);
+        g.pose().translate(-cx, -y + 6f * (1f - a));
         pill(g, x - 2, y + 2, w + 4, h + 4, 14f*config.scale, fade(0x7d000000, a));
         pill(g, x, y, w, h, 12f*config.scale, fade(config.liquidGlass ? 0xe2f3f5ff : 0xf21a1a1e, a));
         pill(g, x + 1, y + 1, w - 2, h - 2, 11f*config.scale, fade(config.liquidGlass ? 0x66ffffff : 0x44333b46, a));
@@ -121,6 +127,7 @@ public final class MusicRenderer {
         drawButton(g, mid - Math.round(30 * config.scale) - buttonSize/2, by, buttonSize, "◀", mouseX, mouseY, fg, config);
         drawButton(g, mid - buttonSize/2, by, buttonSize, t != null && t.playing() ? "Ⅱ" : "▶", mouseX, mouseY, fg, config);
         drawButton(g, mid + Math.round(30 * config.scale) - buttonSize/2, by, buttonSize, "▶", mouseX, mouseY, fg, config);
+        g.pose().popMatrix();
         // The compact original 95px card is rendered without unrelated HUD indicators.
     }
 
@@ -149,7 +156,14 @@ public final class MusicRenderer {
     private static void drawButton(GuiGraphicsExtractor g, int x, int y, int sz, String icon,
                                    int mx, int my, int fg, MusicConfig cfg) {
         boolean hover = mx >= x && mx <= x + sz && my >= y && my <= y + sz;
-        pill(g, x, y, sz, sz, sz/2f, fade(hover ? (cfg.liquidGlass ? 0x33000000 : 0x66ffffff) : 0x22ffffff, 1f));
+        int index = x < Minecraft.getInstance().getWindow().getGuiScaledWidth()/2 - sz ? 0
+                : x > Minecraft.getInstance().getWindow().getGuiScaledWidth()/2 ? 2 : 1;
+        float hovered = HOVERS[index].update(hover ? 1f : 0f);
+        int base = cfg.liquidGlass ? 0x11000000 : 0x22ffffff;
+        int target = cfg.liquidGlass ? 0x33000000 : 0x66ffffff;
+        int baseAlpha = base >>> 24, targetAlpha = target >>> 24;
+        int blendAlpha = Math.round(baseAlpha + (targetAlpha-baseAlpha)*hovered);
+        pill(g, x, y, sz, sz, sz/2f, (blendAlpha << 24) | (base & 0x00ffffff));
         Minecraft mc = Minecraft.getInstance();
         center(g, mc, icon, x + sz/2, y + (sz-8)/2, fg);
     }
@@ -158,7 +172,7 @@ public final class MusicRenderer {
         Identifier art = MusicArtwork.current();
         if (art != null) {
             try {
-                g.blit(RenderPipelines.GUI_TEXTURED, art, x, y, 0f, 0f, sz, sz, sz, sz);
+                ZenithSdf.texture(g, art, x, y, sz, sz, sz <= 12 ? 2.5f : 8f, fade(0xffffffff, alpha));
                 return;
             } catch (Exception e) {
                 // Gracefully fall back on the original Zenith purple placeholder.
