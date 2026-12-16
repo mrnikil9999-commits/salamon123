@@ -20,6 +20,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
@@ -69,6 +70,9 @@ public final class ZenithMsdfFont {
         .withCull(false)
         .build();
 
+    // Original Zenith font metrics stay unchanged. A CPU-rasterized MSDF mask is used
+    // with Minecraft's proven textured GUI pipeline to avoid white glyph quads on
+    // drivers where the 26.3 custom MTSDF pipeline samples the wrong texture.
     private static final Map<Weight,Atlas> CACHE=new HashMap<>();
     private static final Map<Weight,DynamicTexture> FONT_TEXTURES=new HashMap<>();
     private static final Map<Weight,Boolean> CHECKED=new HashMap<>();
@@ -122,7 +126,13 @@ public final class ZenithMsdfFont {
                     bitmap.close();
                     return null;
                 }
-                DynamicTexture texture=new DynamicTexture(() -> "Original Zenith MTSDF "+weight.path,bitmap);
+                // The original PNG is a four-channel multi-channel signed distance
+                // field (not conventional RGBA). Convert it once to a white glyph
+                // coverage mask instead of drawing each glyph as a white rectangle.
+                // Keep all original atlas bounds/kerning so the font remains Zenith.
+                NativeImage mask=toCoverageMask(bitmap);
+                bitmap.close();
+                DynamicTexture texture=new DynamicTexture(() -> "Zenith MSDF rasterized "+weight.path,mask);
                 Minecraft.getInstance().getTextureManager().register(a.textureId,texture);
                 FONT_TEXTURES.put(weight,texture);
             }
@@ -133,6 +143,33 @@ public final class ZenithMsdfFont {
             return null;
         }
     }
+    /**
+     * Recreates the source MSDF shader's median(rgb) / alpha mixture in a
+     * dynamically uploaded texture. Transparent background makes it impossible
+     * for the rasterizer to turn the glyph's entire bounding rectangle white.
+     * Mojang's NativeImage uses ARGB pixel layout on Minecraft 26.3.
+     */
+    private static NativeImage toCoverageMask(NativeImage original) {
+        int w=original.getWidth(),h=original.getHeight();
+        NativeImage out=new NativeImage(w,h,false);
+        for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
+            int p=original.getPixel(x,y);
+            float red=((p>>16)&255)/255f;
+            float green=((p>>8)&255)/255f;
+            float blue=(p&255)/255f;
+            float sourceAlpha=((p>>>24)&255)/255f;
+            float median=Math.max(Math.min(red,green),Math.min(Math.max(red,green),blue));
+            float d=(median*.72f+sourceAlpha*.28f)-.40f;
+            // Smoothstep across the contour with a generous fractional-pixel
+            // AA radius; the sampler performs additional bilinear filtering.
+            float a=Math.max(0f,Math.min(1f,(d+.12f)/.24f));
+            a=a*a*(3f-2f*a);
+            int alpha=Math.round(a*255f);
+            out.setPixel(x,y,(alpha<<24)|0x00ffffff);
+        }
+        return out;
+    }
+
     private static float val(JsonObject o,String key) { return o==null?0:o.get(key).getAsFloat(); }
 
     public static boolean available(Weight weight) { return font(weight)!=null; }
@@ -140,7 +177,7 @@ public final class ZenithMsdfFont {
     /** Original glyph-advance and kerning units; fontSize is in GUI pixels. */
     public static float width(String s,Weight weight,float fontSize) {
         Atlas font=font(weight);
-        if(font==null) return Minecraft.getInstance().font.width(s)*fontSize/9f;
+        if(font==null || !supports(font,s)) return Minecraft.getInstance().font.width(s)*fontSize/9f;
         float sum=0;
         int previous=-1;
         for(int p=0;p<s.length();) {
@@ -157,22 +194,34 @@ public final class ZenithMsdfFont {
         return sum;
     }
 
+    private static boolean supports(Atlas font, String text) {
+        for(int p=0;p<text.length();) {
+            int cp=text.codePointAt(p);p+=Character.charCount(cp);
+            if(cp=='§') { if(p<text.length())p++;continue; }
+            if(!font.glyphs.containsKey(cp)) return false;
+        }
+        return true;
+    }
+
+    private static void fallback(GuiGraphicsExtractor g,String text,float x,float y,float size,int color) {
+        float scale=size/9f;
+        g.pose().pushMatrix();
+        g.pose().translate(x,y);
+        g.pose().scale(scale,scale);
+        g.text(Minecraft.getInstance().font,text,0,0,color,false);
+        g.pose().popMatrix();
+    }
+
     public static void draw(GuiGraphicsExtractor g,Weight weight,String text,
                             float x,float y,float size,int argb) {
         if(text==null || text.isEmpty() || (argb>>>24)==0) return;
         Atlas font=font(weight);
-        if(font==null) {
-            // Fallback only when the user has not imported the original atlas.
-            float scale=size/9f;
-            g.pose().pushMatrix();
-            g.pose().translate(x,y);
-            g.pose().scale(scale,scale);
-            g.text(Minecraft.getInstance().font,text,0,0,argb,false);
-            g.pose().popMatrix();
+        if(font==null || !supports(font,text)) {
+            fallback(g,text,x,y,size,argb);
             return;
         }
         var texture=Minecraft.getInstance().getTextureManager().getTexture(font.textureId);
-        if(texture==null) return;
+        if(texture==null) { fallback(g,text,x,y,size,argb); return; }
 
         List<Quad> quads=new ArrayList<>(text.length());
         float pen=x-.75f, baseline=y+size*.7f;
@@ -216,7 +265,7 @@ public final class ZenithMsdfFont {
     private record TextElement(Matrix3x2fc pose,List<Quad> quads,int color,
                                GpuTextureView view,GpuSampler sampler,ScreenRectangle bounds)
              implements GuiElementRenderState {
-        @Override public RenderPipeline pipeline() { return PIPELINE; }
+        @Override public RenderPipeline pipeline() { return RenderPipelines.GUI_TEXTURED; }
         @Override public TextureSetup textureSetup() { return TextureSetup.singleTexture(view,sampler); }
         @Override public ScreenRectangle scissorArea() { return null; }
         @Override public void buildVertices(VertexConsumer out) {
