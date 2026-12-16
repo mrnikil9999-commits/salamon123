@@ -59,8 +59,8 @@ public final class ZenithBackdropBlur {
             var main=mc.gameRenderer.mainRenderTarget();
             if(main == null || main.width < 1 || main.height < 1 || main.getColorTextureView() == null) return;
             if(snapshot == null || snapshot.width != main.width || snapshot.height != main.height) {
-                if(snapshot != null) snapshot.close();
-                snapshot=new TextureTarget("zenith_music_glass",main.width,main.height,false,GpuFormat.RGBA8_UNORM);
+                if(snapshot != null) snapshot.destroyBuffers();
+                snapshot=new TextureTarget("zenith_music_glass",main.width,main.height,GpuFormat.RGBA8_UNORM,false);
                 lastCaptureMs=-1;
             }
             // One copy per rendering frame, shared by compact island and expanded card.
