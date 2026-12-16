@@ -14,6 +14,7 @@ public final class MusicConfig {
 
     public boolean enabled = true;
     public boolean waves = true;
+    public boolean useOriginalFont = true;
     public boolean liquidGlass = false;
     public boolean backdropBlur = true;
     public boolean autoHide = true;

@@ -48,7 +48,8 @@ The original Zenith atlas PNGs/JSON, textures, models and legacy shader files ar
 
 Use **M** to toggle the card, **J/K/L** to control music, **O** for the island.
 While the card is open, **G** toggles glass, **V** toggles waves, **B** toggles
-blur. All remaining settings are in `config/zenith-music-island.json`.
+blur, **H** switches between the original Zenith font rasterizer and Minecraft's
+fallback font (useful for diagnosing a driver-specific font rendering problem). All remaining settings are in `config/zenith-music-island.json`.
 
 A normal GitHub Actions build now includes the original graphics assets by
 default. Rendering under a real OpenGL/Vulkan display and all Windows media

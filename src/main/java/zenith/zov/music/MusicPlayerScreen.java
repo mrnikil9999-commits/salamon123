@@ -45,6 +45,8 @@ public final class MusicPlayerScreen extends Screen {
         MusicConfig cfg = ZenithMusicClient.config;
         if (event.key() == InputConstants.KEY_G) {
             cfg.liquidGlass = !cfg.liquidGlass;
+        } else if (event.key() == InputConstants.KEY_H) {
+            cfg.useOriginalFont = !cfg.useOriginalFont;
         } else if (event.key() == InputConstants.KEY_V) {
             cfg.waves = !cfg.waves;
         } else if (event.key() == InputConstants.KEY_B) {

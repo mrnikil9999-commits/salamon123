@@ -26,6 +26,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import zenith.zov.music.mixin.GuiGraphicsExtractorAccessor;
+import zenith.zov.music.ZenithMusicClient;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -177,7 +178,8 @@ public final class ZenithMsdfFont {
     /** Original glyph-advance and kerning units; fontSize is in GUI pixels. */
     public static float width(String s,Weight weight,float fontSize) {
         Atlas font=font(weight);
-        if(font==null || !supports(font,s)) return Minecraft.getInstance().font.width(s)*fontSize/9f;
+        if(font==null || !supports(font,s) || (ZenithMusicClient.config!=null && !ZenithMusicClient.config.useOriginalFont))
+            return Minecraft.getInstance().font.width(s)*fontSize/9f;
         float sum=0;
         int previous=-1;
         for(int p=0;p<s.length();) {
@@ -216,7 +218,7 @@ public final class ZenithMsdfFont {
                             float x,float y,float size,int argb) {
         if(text==null || text.isEmpty() || (argb>>>24)==0) return;
         Atlas font=font(weight);
-        if(font==null || !supports(font,text)) {
+        if(font==null || !supports(font,text) || (ZenithMusicClient.config!=null && !ZenithMusicClient.config.useOriginalFont)) {
             fallback(g,text,x,y,size,argb);
             return;
         }
