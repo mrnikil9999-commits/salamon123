@@ -27,6 +27,15 @@ jobs:
         run: python3 tools/install_original_zenith_assets.py
       - name: Verify genuine Zenith font assets, shaders and textures
         run: python3 tools/test_zenith_assets.py
+      - name: Verify genuine four-stage Kawase blur implementation
+        run: python3 tools/test_zenith_kawase.py
+      - name: Validate 26.3 post-processing fragment shaders
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq glslang-tools
+          for shader in src/main/resources/assets/zenithmusic/shaders/post/kawase_*.fsh; do
+            glslangValidator -G -S frag --auto-map-bindings --auto-map-locations -o /tmp/zenith-kawase.spv "$shader"
+          done
       - name: Build music island
         run: gradle --no-daemon clean build --stacktrace
       - name: Verify the final mod JAR
