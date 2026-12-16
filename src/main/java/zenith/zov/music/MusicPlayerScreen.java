@@ -38,6 +38,14 @@ public final class MusicPlayerScreen extends Screen {
     }
 
     @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        // Original Dynamic Island is an overlay: never dim or replace the world.
+    }
+
+    @Override
+    public boolean isInGameUi() { return true; }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         // Transparent, mouse-enabled music overlay: does not replace the Minecraft HUD or pause game.
         MusicRenderer.drawPill(graphics, this.minecraft, true);
@@ -59,7 +67,7 @@ public final class MusicPlayerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (System.currentTimeMillis() - opened < 130L) return true;
+        if (System.currentTimeMillis() - opened < 300L) return true;
         if (MusicRenderer.clickCard(this.minecraft, event.x(), event.y())) return true;
         int center = this.width / 2;
         int y = ZenithMusicClient.config.yOffset;
@@ -68,7 +76,10 @@ public final class MusicPlayerScreen extends Screen {
             onClose();
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        if (super.mouseClicked(event, doubleClick)) return true;
+        // Zenith closes the expanded island when clicking outside the card.
+        onClose();
+        return true;
     }
 
     @Override
