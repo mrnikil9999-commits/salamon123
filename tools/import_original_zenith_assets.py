@@ -29,7 +29,7 @@ def locate(path):
     folders = list(path.rglob("src/main/resources/assets/zenith/fonts/msdf"))
     if not folders:
         raise FileNotFoundError("Не найдены оригинальные ресурсы Zenith fonts/msdf в архиве.")
-    return folders[0].parents[2]
+    return folders[0].parents[1]
 
 def copy_assets(original):
     font_dir = original / "fonts/msdf"
