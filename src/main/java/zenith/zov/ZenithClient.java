@@ -22,7 +22,7 @@ public final class ZenithClient implements ClientModInitializer {
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "general"));
         KeyMapping settings = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.zenithdlc.settings", InputConstants.Type.KEYSYM, InputConstants.KEY_RIGHT_SHIFT, category)
+            new KeyMapping("key.zenithdlc.settings", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category)
         );
         KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
             new KeyMapping("key.zenithdlc.toggle", InputConstants.Type.KEYSYM, InputConstants.KEY_O, category)
