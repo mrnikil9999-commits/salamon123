@@ -49,8 +49,6 @@ public final class ZenithSettingsScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         int cx = this.width / 2;
         int top = Math.max(46, this.height / 2 - 103);
-        graphics.fill(cx - 163, top - 8, cx + 163, top + 206, 0xd0181b24);
-        graphics.fill(cx - 163, top - 8, cx + 163, top - 5, ZenithClient.config.accent);
         graphics.text(this.font, "ZENITH  /  DYNAMIC ISLAND", cx - 150, top + 8, 0xffffffff, true);
         graphics.text(this.font, "Fabric 26.3  •  Appearance and HUD", cx - 150, top + 23, 0xffb8bfd0, false);
     }
