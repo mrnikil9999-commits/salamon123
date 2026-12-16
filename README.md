@@ -1,6 +1,6 @@
 # Zenith Music Island — Minecraft 26.3 Fabric
 
-**Version 1.1.0:** New SDF-squircle shader implementation for the 26.3 deferred GUI pipeline; the source Zenith superellipse distance function, 150ms CUBIC_IN_OUT width, 300ms CUBIC_OUT expansion/progress, 50ms CUBIC_OUT wave and 100ms hover curves. Requires game runtime validation on OpenGL and Vulkan. Full original Kawase blur and MSDF atlas font restoration are still pending. This is a technical upgrade, not a claim that the full original engine has been ported.
+**Version 1.2.0 (port in progress):** New SDF-squircle shader implementation for the 26.3 deferred GUI pipeline; the source Zenith superellipse distance function, 150ms CUBIC_IN_OUT width, 300ms CUBIC_OUT expansion/progress, 50ms CUBIC_OUT wave and 100ms hover curves. Requires game runtime validation on OpenGL and Vulkan. Full original Kawase blur and MSDF atlas font restoration are still pending. This is a technical upgrade, not a claim that the full original engine has been ported.
 
 **Music-only** port of the original Zenith Dynamic Island music components from the supplied Minecraft 1.21.8 archive. Replaces the earlier demo HUD completely: **no clock, XYZ, health, event popups, wardrobe or other Zenith client modules**.
 
@@ -30,3 +30,14 @@ The original reference code was `MusicStatus.java` and `MusicPlayerCard.java` fr
 - Media session backend: [Redstonecrafter0/MediaPlayerInfo](https://github.com/Redstonecrafter0/MediaPlayerInfo), version 0.1.0, **AGPL-3.0**. Its unmodified bytecode and native runtime components are embedded, with its source publicly available at the link.
 - The Zenith source archive originally specifies *All rights reserved*. Redistribute the port only if you have the requisite rights to the original source.
 - System-media control works only where MediaPlayerInfo and the player support it. A passing Gradle build is not equivalent to a verified run in Minecraft / Spotify on a user's machine.
+
+## Reproducing original Zenith font assets
+
+The music mod supports Zenith's exact MTSDF atlas, glyph metrics, Unicode and kerning. The source archive was uploaded to the ChatGPT conversation and its original PNG files are **not included in this GitHub branch** by default. Therefore normal GitHub Actions builds can fall back to the vanilla font. To import the original files from the user's supplied archive (which is RAR5 despite its .zip filename):
+
+```bash
+python tools/import_original_zenith_assets.py "path/to/zenith 1.21.8 ported dynamic island src.zip"
+gradle clean build
+```
+
+This imports all six original MTSDF atlas PNG/JSON pairs, plus original shader source reference copies, leaving unrelated client modules out of the mod. It **does not** mean the original multi-pass Kawase pipeline is already running: the current port uses the original Zenith 81-sample rounded blur kernel with a separate safe GPU snapshot, rather than a multi-pass Kawase down/up chain. The GPU snapshot requires a working graphics backend and needs runtime testing in the user's Minecraft modpack. All copyright remains with its owners.
