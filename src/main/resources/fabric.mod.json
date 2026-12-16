@@ -7,6 +7,7 @@
   "authors": ["Zenith source project", "Zenith Music Island port"],
   "contact": {"sources": "https://github.com/mrnikil9999-commits/salamon123"},
   "environment": "client",
+  "mixins": ["zenithmusic.mixins.json"],
   "entrypoints": {"client": ["zenith.zov.music.ZenithMusicClient"]},
   "depends": {
     "fabricloader": ">=0.20.1",

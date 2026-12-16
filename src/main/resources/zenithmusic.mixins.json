@@ -1,0 +1,1 @@
+{"required":true,"package":"zenith.zov.music.mixin","compatibilityLevel":"JAVA_25","client":["GuiGraphicsExtractorAccessor"],"injectors":{"defaultRequire":1}}

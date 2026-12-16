@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import zenith.zov.music.graphics.ZenithSdf;
 
 public final class MusicRenderer {
     // Measured from the original Zenith MusicStatus and MusicPlayerCard (Minecraft 1.21.8).
@@ -12,9 +13,20 @@ public final class MusicRenderer {
     public static final int CARD_W = 160;
     public static final int CARD_H = 95;
     public static final int CARD_GAP = 3;
-    private static float currentPillW = 48f;
-    private static float currentAlpha = 0f;
-    private static long lastFrame;
+    private static final ZenithAnimation WIDTH = new ZenithAnimation(150, ZenithAnimation.Ease.CUBIC_IN_OUT, 48f);
+    private static final ZenithAnimation APPEAR = new ZenithAnimation(300, ZenithAnimation.Ease.CUBIC_OUT, 0f);
+    private static final ZenithAnimation CARD_EXPAND = new ZenithAnimation(300, ZenithAnimation.Ease.CUBIC_OUT, 0f);
+    private static final ZenithAnimation PROGRESS = new ZenithAnimation(300, ZenithAnimation.Ease.CUBIC_OUT, 0f);
+    private static final ZenithAnimation[] WAVES = new ZenithAnimation[4];
+    private static final ZenithAnimation[] HOVERS = new ZenithAnimation[3];
+    private static boolean cardVisible = false;
+
+    static {
+        for (int i=0; i<4; i++) WAVES[i] = new ZenithAnimation(50, ZenithAnimation.Ease.CUBIC_OUT, 0f);
+        for (int i=0; i<3; i++) HOVERS[i] = new ZenithAnimation(100, ZenithAnimation.Ease.CUBIC_OUT, 0f);
+    }
+    public static void setCardVisible(boolean visible) { cardVisible = visible; }
+
 
     private MusicRenderer() {}
 
@@ -35,16 +47,9 @@ public final class MusicRenderer {
         MusicConfig config = ZenithMusicClient.config;
         if (config == null || !config.enabled) return;
         MediaService.Track t = ZenithMusicClient.media.current();
-        long now = System.currentTimeMillis();
-        float dt = lastFrame == 0L ? 1f : Math.min(0.1f, (now - lastFrame) / 1000f);
-        lastFrame = now;
-
-        int targetWidth = pillWidth(mc, t);
-        float rate = 1f - (float)Math.exp(-dt * 13f);
-        currentPillW += (targetWidth - currentPillW) * rate;
-        float targetAlpha = (t != null || !config.autoHide) ? 1f : 0f;
-        currentAlpha += (targetAlpha - currentAlpha) * (1f - (float)Math.exp(-dt * 10f));
-        if (t == null && currentAlpha < 0.04f) return;
+        float currentPillW = WIDTH.update(pillWidth(mc, t));
+        float currentAlpha = APPEAR.update(t != null || !config.autoHide ? 1f : 0f);
+        if (t == null && currentAlpha < 0.015f) return;
         MusicArtwork.update(mc, t == null ? null : t.artwork());
 
         float scale = config.scale;
@@ -54,9 +59,9 @@ public final class MusicRenderer {
         int y = config.yOffset;
 
         // Original Zenith pill is dark, very compact, with subtle inset glass and purple accents.
-        pill(g, x - 1, y + 1, w + 2, h + 2, fade(0x66000000, currentAlpha));
-        pill(g, x, y, w, h, fade(config.liquidGlass ? 0xb5e7edff : 0xe8151515, currentAlpha));
-        pill(g, x + 1, y + 1, w - 2, h - 2, fade(config.liquidGlass ? 0x4fffffff : 0x66252525, currentAlpha));
+        pill(g, x - 1, y + 1, w + 2, h + 2, h*0.42f, fade(0x66000000, currentAlpha));
+        pill(g, x, y, w, h, h*0.42f, fade(config.liquidGlass ? 0xb5e7edff : 0xe8151515, currentAlpha));
+        pill(g, x + 1, y + 1, w - 2, h - 2, h*0.38f, fade(config.liquidGlass ? 0x4fffffff : 0x66252525, currentAlpha));
 
         if (t == null) {
             center(g, mc, "ZENITH", x + w / 2, y + (h - 8) / 2, fade(0xffffffff, currentAlpha));
@@ -75,13 +80,15 @@ public final class MusicRenderer {
     public static void drawCard(GuiGraphicsExtractor g, Minecraft mc, int mouseX, int mouseY) {
         MediaService.Track t = ZenithMusicClient.media.current();
         MusicConfig config = ZenithMusicClient.config;
+        float a = CARD_EXPAND.update(cardVisible ? 1f : 0f);
+        if (a < .01f) return;
         int cx = mc.getWindow().getGuiScaledWidth() / 2;
         int w = Math.round(CARD_W * config.scale), h = Math.round(CARD_H * config.scale);
         int x = cx - w / 2;
         int y = config.yOffset + Math.round((PILL_H + CARD_GAP) * config.scale);
-        pill(g, x - 2, y + 2, w + 4, h + 4, 0x7d000000);
-        pill(g, x, y, w, h, config.liquidGlass ? 0xe2f3f5ff : 0xf21a1a1e);
-        pill(g, x + 1, y + 1, w - 2, h - 2, config.liquidGlass ? 0x66ffffff : 0x44333b46);
+        pill(g, x - 2, y + 2, w + 4, h + 4, 14f*config.scale, fade(0x7d000000, a));
+        pill(g, x, y, w, h, 12f*config.scale, fade(config.liquidGlass ? 0xe2f3f5ff : 0xf21a1a1e, a));
+        pill(g, x + 1, y + 1, w - 2, h - 2, 11f*config.scale, fade(config.liquidGlass ? 0x66ffffff : 0x44333b46, a));
         int fg = config.liquidGlass ? 0xff101521 : 0xfff7f7ff;
         int secondary = config.liquidGlass ? 0xff5e677c : 0xffa6a6b1;
 
@@ -100,9 +107,10 @@ public final class MusicRenderer {
         int barX = x + pad;
         int barW = w - pad * 2;
         int barY = ay + art + Math.round(5 * config.scale);
-        g.fill(barX, barY, barX + barW, barY + 3, config.liquidGlass ? 0x44000000 : 0x55ffffff);
+        pill(g, barX, barY, barW, Math.max(2,Math.round(2.5f*config.scale)), 1.25f, fade(config.liquidGlass ? 0x44000000 : 0x55ffffff, a));
         double prog = t != null && t.durationMs() > 0L ? Math.max(0d, Math.min(1d, (double)t.positionMs()/t.durationMs())) : 0d;
-        g.fill(barX, barY, barX + (int)(barW * prog), barY + 3, config.accent);
+        float smoothProgress = PROGRESS.update((float)prog);
+        if (smoothProgress > .001f) pill(g, barX, barY, Math.max(1,Math.round(barW*smoothProgress)), Math.max(2,Math.round(2.5f*config.scale)), 1.25f, fade(config.liquidGlass ? 0xff111111 : 0xffffffff, a));
         g.text(mc.font, time(t == null ? 0 : t.positionMs()), barX, barY + 5, secondary, false);
         String duration = time(t == null ? 0 : t.durationMs());
         g.text(mc.font, duration, barX + barW - mc.font.width(duration), barY + 5, secondary, false);
@@ -141,7 +149,7 @@ public final class MusicRenderer {
     private static void drawButton(GuiGraphicsExtractor g, int x, int y, int sz, String icon,
                                    int mx, int my, int fg, MusicConfig cfg) {
         boolean hover = mx >= x && mx <= x + sz && my >= y && my <= y + sz;
-        pill(g, x, y, sz, sz, hover ? (cfg.liquidGlass ? 0x33000000 : 0x66ffffff) : 0x22ffffff);
+        pill(g, x, y, sz, sz, sz/2f, fade(hover ? (cfg.liquidGlass ? 0x33000000 : 0x66ffffff) : 0x22ffffff, 1f));
         Minecraft mc = Minecraft.getInstance();
         center(g, mc, icon, x + sz/2, y + (sz-8)/2, fg);
     }
@@ -156,7 +164,7 @@ public final class MusicRenderer {
                 // Gracefully fall back on the original Zenith purple placeholder.
             }
         }
-        pill(g, x, y, sz, sz, fade(accent, alpha));
+        pill(g, x, y, sz, sz, sz*0.2f, fade(accent, alpha));
         if (sz >= 18) center(g, Minecraft.getInstance(), "♫", x + sz/2, y + (sz-8)/2, 0xffffffff);
     }
 
@@ -170,10 +178,12 @@ public final class MusicRenderer {
     private static void waves(GuiGraphicsExtractor g, int x, int middleY, int accent, float scale, float alpha) {
         long ms = System.currentTimeMillis();
         for (int i=0; i<4; i++) {
-            double phase = ms / 400.0 + i * 0.9;
-            int height = Math.round((float)((2 + Math.abs(Math.sin(phase)) * 8) * scale));
+            double phase = (ms % 10000L) / 400.0 + i * 0.9;
+            float target = (float)(2.0 + Math.abs(Math.sin(phase)) * 8.0);
+            float barHeight = WAVES[i].update(target);
             int bx = x + Math.round(i * 2.5f * scale);
-            g.fill(bx, middleY-height/2, bx+Math.max(1,Math.round(scale*1.5f)), middleY+(height+1)/2, fade(accent,alpha));
+            float bh = barHeight * scale;
+            pill(g, bx, middleY - bh/2f, Math.max(1.25f,1.5f*scale), bh, 0.5f*scale, fade(accent,alpha));
         }
     }
 
@@ -183,12 +193,8 @@ public final class MusicRenderer {
     private static int fade(int color, float a) {
         return (((int)(((color>>>24)&255) * Math.max(0,Math.min(1,a))))<<24) | (color&0xffffff);
     }
-    private static void pill(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        if (w < 7 || h < 7) return;
-        int r = Math.min(6, h/3);
-        g.fill(x+r,y,x+w-r,y+h,color);
-        g.fill(x+2,y+2,x+w-2,y+h-2,color);
-        g.fill(x,y+r,x+w,y+h-r,color);
+    private static void pill(GuiGraphicsExtractor g, float x, float y, float w, float h, float radius, int color) {
+        ZenithSdf.rect(g, x, y, w, h, radius, color);
     }
 
     private static String time(long millis) {

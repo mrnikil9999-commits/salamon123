@@ -13,6 +13,7 @@ public final class MusicPlayerScreen extends Screen {
     public MusicPlayerScreen(Screen previous) {
         super(Component.literal("Zenith Music Island"));
         this.previous = previous;
+        MusicRenderer.setCardVisible(true);
     }
 
     @Override
@@ -75,6 +76,7 @@ public final class MusicPlayerScreen extends Screen {
 
     @Override
     public void onClose() {
+        MusicRenderer.setCardVisible(false);
         ZenithMusicClient.config.save();
         this.minecraft.gui.setScreen(previous);
     }

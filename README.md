@@ -1,5 +1,7 @@
 # Zenith Music Island — Minecraft 26.3 Fabric
 
+**Version 1.1.0:** New SDF-squircle shader implementation for the 26.3 deferred GUI pipeline; the source Zenith superellipse distance function, 150ms CUBIC_IN_OUT width, 300ms CUBIC_OUT expansion/progress, 50ms CUBIC_OUT wave and 100ms hover curves. Requires game runtime validation on OpenGL and Vulkan. Full original Kawase blur and MSDF atlas font restoration are still pending. This is a technical upgrade, not a claim that the full original engine has been ported.
+
 **Music-only** port of the original Zenith Dynamic Island music components from the supplied Minecraft 1.21.8 archive. Replaces the earlier demo HUD completely: **no clock, XYZ, health, event popups, wardrobe or other Zenith client modules**.
 
 The original reference code was `MusicStatus.java` and `MusicPlayerCard.java` from the Zenith archive. The port retains the 15px music pill, 10px album art, title ellipsis, 4 oscillating purple bars, 160 × 95 player-card layout, artwork/title/artist/progress/play/pause/previous/next, muted dark glass palette and optional light liquid-glass treatment. Rendering and input are rewritten for 26.3 because 1.21.8's `DrawContext`, shader pipeline and input events no longer work.
