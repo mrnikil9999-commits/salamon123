@@ -1,5 +1,7 @@
 package zenith.zov.music.graphics;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -68,6 +70,7 @@ public final class ZenithMsdfFont {
         .build();
 
     private static final Map<Weight,Atlas> CACHE=new HashMap<>();
+    private static final Map<Weight,DynamicTexture> FONT_TEXTURES=new HashMap<>();
     private static final Map<Weight,Boolean> CHECKED=new HashMap<>();
 
     private static final class Atlas {
@@ -108,6 +111,20 @@ public final class ZenithMsdfFont {
                     long key=((long)k.get("unicode1").getAsInt()<<32)|(k.get("unicode2").getAsLong() & 0xffffffffL);
                     a.kernings.put(key,k.get("advance").getAsFloat());
                 }
+            }
+            // Explicit texture registration avoids depending on vanilla's implicit
+            // texture-path rewriting, which changed across Minecraft versions.
+            String png="/assets/zenithmusic/textures/fonts/msdf/"+weight.path+".png";
+            try (InputStream source=ZenithMsdfFont.class.getResourceAsStream(png)) {
+                if(source==null) return null;
+                NativeImage bitmap=NativeImage.read(source);
+                if(bitmap.getWidth()<1 || bitmap.getHeight()<1 || bitmap.getWidth()>4096 || bitmap.getHeight()>4096) {
+                    bitmap.close();
+                    return null;
+                }
+                DynamicTexture texture=new DynamicTexture(() -> "Original Zenith MTSDF "+weight.path,bitmap);
+                Minecraft.getInstance().getTextureManager().register(a.textureId,texture);
+                FONT_TEXTURES.put(weight,texture);
             }
             CACHE.put(weight,a);
             return a;

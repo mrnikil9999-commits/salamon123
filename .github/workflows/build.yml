@@ -23,12 +23,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.2'
+      - name: Install original Zenith graphic assets
+        run: python3 tools/install_original_zenith_assets.py
       - name: Build music island
         run: gradle --no-daemon clean build --stacktrace
-      - name: Upload music-only JAR
+      - name: Verify the final mod JAR
+        run: python3 tools/verify_music_jar.py
+      - name: Prepare single installable JAR
+        run: |
+          mkdir -p dist
+          find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -exec cp '{}' dist/ \;
+          ls -lah dist
+      - name: Upload final installable JAR
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: zenith-music-island-26.3
-          path: build/libs/*.jar
+          path: dist/*.jar
           if-no-files-found: error

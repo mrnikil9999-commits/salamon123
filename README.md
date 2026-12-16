@@ -1,6 +1,6 @@
 # Zenith Music Island — Minecraft 26.3 Fabric
 
-**Version 1.2.0 (port in progress):** New SDF-squircle shader implementation for the 26.3 deferred GUI pipeline; the source Zenith superellipse distance function, 150ms CUBIC_IN_OUT width, 300ms CUBIC_OUT expansion/progress, 50ms CUBIC_OUT wave and 100ms hover curves. Requires game runtime validation on OpenGL and Vulkan. Full original Kawase blur and MSDF atlas font restoration are still pending. This is a technical upgrade, not a claim that the full original engine has been ported.
+**Version 1.3.0:** Original 52-file graphics resource snapshot is committed in `tools/zenith-original-graphics-assets.zip` and automatically unpacked/verified by the GitHub Actions build. This includes all original Zenith MSDF PNG/JSON metrics, icons, legacy shader sources, and the 3 neural model files; the music UI now registers its MTSDF atlas textures directly to avoid resource-location incompatibilities in 26.3. The compiled JAR has original assets and safe library packaging without ASM duplicates. **This is not a verified 100% port of the whole Zenith graphical engine:** non-music graphics modules, multi-pass Kawase and models' runtime implementations are not part of this music-only mod. OpenGL/Vulkan visuals remain unverified in a live Minecraft session.
 
 **Music-only** port of the original Zenith Dynamic Island music components from the supplied Minecraft 1.21.8 archive. Replaces the earlier demo HUD completely: **no clock, XYZ, health, event popups, wardrobe or other Zenith client modules**.
 
