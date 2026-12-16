@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import zenith.zov.music.graphics.ZenithSdf;
+import zenith.zov.music.graphics.ZenithBackdropBlur;
 
 public final class MusicRenderer {
     // Measured from the original Zenith MusicStatus and MusicPlayerCard (Minecraft 1.21.8).
@@ -59,6 +60,7 @@ public final class MusicRenderer {
         int y = config.yOffset;
 
         // Original Zenith pill is dark, very compact, with subtle inset glass and purple accents.
+        if(config.backdropBlur && config.liquidGlass) ZenithBackdropBlur.render(g,x,y,w,h,h*.42f,currentAlpha);
         pill(g, x - 1, y + 1, w + 2, h + 2, h*0.42f, fade(0x66000000, currentAlpha));
         pill(g, x, y, w, h, h*0.42f, fade(config.liquidGlass ? 0xb5e7edff : 0xe8151515, currentAlpha));
         pill(g, x + 1, y + 1, w - 2, h - 2, h*0.38f, fade(config.liquidGlass ? 0x4fffffff : 0x66252525, currentAlpha));
@@ -92,6 +94,7 @@ public final class MusicRenderer {
         float zoom = .84f + .16f * a;
         g.pose().scale(zoom, zoom);
         g.pose().translate(-cx, -y + 6f * (1f - a));
+        if(config.backdropBlur && config.liquidGlass) ZenithBackdropBlur.render(g,x,y,w,h,12f*config.scale,a);
         pill(g, x - 2, y + 2, w + 4, h + 4, 14f*config.scale, fade(0x7d000000, a));
         pill(g, x, y, w, h, 12f*config.scale, fade(config.liquidGlass ? 0xe2f3f5ff : 0xf21a1a1e, a));
         pill(g, x + 1, y + 1, w - 2, h - 2, 11f*config.scale, fade(config.liquidGlass ? 0x66ffffff : 0x44333b46, a));
