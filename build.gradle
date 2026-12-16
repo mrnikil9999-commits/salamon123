@@ -43,5 +43,7 @@ tasks.named('jar', Jar) {
     }) {
         exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
         exclude 'META-INF/INDEX.LIST'
+        exclude 'org/objectweb/asm/**', 'org/spongepowered/**', 'net/fabricmc/**', 'com/google/gson/**', 'org/slf4j/**'
+        exclude 'META-INF/versions/**/org/objectweb/asm/**'
     }
 }
