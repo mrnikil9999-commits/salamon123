@@ -1,0 +1,54 @@
+name: Import authentic Zenith graphics from saved 1.3.0 artifact
+on:
+  push:
+    paths:
+      - '.github/workflows/import-zenith-original.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Fetch compiled JAR containing original user-provided 1.21.8 assets
+        uses: actions/download-artifact@v4
+        with:
+          name: zenith-music-island-26.3
+          run-id: 49792509513
+          repository: mrnikil9999-commits/salamon123
+          github-token: ${{ github.token }}
+          path: ./asset-source
+      - name: Restore exact upstream original font sheets, models, reference shader sources and icons
+        run: |
+          set -euxo pipefail
+          mkdir -p temp-zenith-assets src/main/resources/assets/zenithmusic
+          JAR=$(find asset-source -maxdepth 1 -name '*.jar' ! -name '*sources*' | head -n 1)
+          test -n "$JAR"
+          unzip -q "$JAR" \
+            'assets/zenithmusic/fonts/msdf/*' \
+            'assets/zenithmusic/textures/fonts/msdf/*' \
+            'assets/zenithmusic/textures/icons/*' \
+            'assets/zenithmusic/models/*' \
+            'assets/zenithmusic/zenith_1_21_8_original/*' -d temp-zenith-assets
+          find temp-zenith-assets/assets/zenithmusic -type f | sort
+          cp -a temp-zenith-assets/assets/zenithmusic/. src/main/resources/assets/zenithmusic/
+          test -s src/main/resources/assets/zenithmusic/textures/fonts/msdf/bold.png
+          test -s src/main/resources/assets/zenithmusic/fonts/msdf/bold.json
+          test -s src/main/resources/assets/zenithmusic/zenith_1_21_8_original/shaders/core/kawase_down/fragment.fsh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f src/main/resources/assets/zenithmusic/fonts/msdf \
+            src/main/resources/assets/zenithmusic/textures/fonts/msdf \
+            src/main/resources/assets/zenithmusic/textures/icons \
+            src/main/resources/assets/zenithmusic/models \
+            src/main/resources/assets/zenithmusic/zenith_1_21_8_original
+          if ! git diff --cached --quiet; then
+            git commit -m "Import genuine Zenith font atlases, icons, models, shaders and textures"
+            git push origin HEAD:main
+          fi
