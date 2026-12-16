@@ -1,17 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "zenithdlc",
+  "id": "zenithmusic",
   "version": "${version}",
-  "name": "Zenith Dynamic Island",
-  "description": "Lightweight, configurable animated client HUD for Minecraft 26.3",
-  "authors": ["Zenith community"],
-  "contact": {
-    "sources": "https://github.com/mrnikil9999-commits/salamon123"
-  },
+  "name": "Zenith Music Island",
+  "description": "Original Zenith music Dynamic Island concept: system-media sessions, artwork, animated waves and interactive player card, ported to Minecraft 26.3.",
+  "authors": ["Zenith source project", "Zenith Music Island port"],
+  "contact": {"sources": "https://github.com/mrnikil9999-commits/salamon123"},
   "environment": "client",
-  "entrypoints": {
-    "client": ["zenith.zov.ZenithClient"]
-  },
+  "entrypoints": {"client": ["zenith.zov.music.ZenithMusicClient"]},
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "26.3",

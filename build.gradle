@@ -1,38 +1,47 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-
 version = project.mod_version
 group = project.maven_group
+base { archivesName = project.archives_base_name }
 
-base {
-    archivesName = project.archives_base_name
+configurations {
+    embedded
+    implementation.extendsFrom(embedded)
 }
 
-repositories {
-    mavenCentral()
-}
+repositories { mavenCentral() }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Original Zenith music island media session provider; distributed under AGPL-3.0.
+    // Bundle it and its transitive dependencies so users only install one mod JAR.
+    embedded "dev.redstones.mediaplayerinfo:media-player-info:0.1.0"
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
 }
-
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
 }
-
 processResources {
     inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand version: project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+tasks.named('jar', Jar) {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from({
+        configurations.embedded.collect { dep -> dep.isDirectory() ? dep : zipTree(dep) }
+    }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+        exclude 'META-INF/INDEX.LIST'
     }
 }
