@@ -129,11 +129,11 @@ public final class MusicRenderer {
         ZenithMsdfFont.draw(g, Weight.REGULAR, duration, barX + barW - ZenithMsdfFont.width(duration,Weight.REGULAR,4.5f*config.scale), barY + 5, 4.5f*config.scale, secondary);
 
         int buttonSize = Math.round(18 * config.scale);
-        int by = barY + Math.round(15 * config.scale);
+        int by = barY + Math.round(12 * config.scale);
         int mid = cx;
-        drawButton(g, mid - Math.round(30 * config.scale) - buttonSize/2, by, buttonSize, "◀", mouseX, mouseY, fg, config);
-        drawButton(g, mid - buttonSize/2, by, buttonSize, t != null && t.playing() ? "Ⅱ" : "▶", mouseX, mouseY, fg, config);
-        drawButton(g, mid + Math.round(30 * config.scale) - buttonSize/2, by, buttonSize, "▶", mouseX, mouseY, fg, config);
+        drawButton(g, mid - Math.round(30 * config.scale) - buttonSize/2, by, buttonSize, 0, false, mouseX, mouseY, fg, config);
+        drawButton(g, mid - buttonSize/2, by, buttonSize, 1, t != null && t.playing(), mouseX, mouseY, fg, config);
+        drawButton(g, mid + Math.round(30 * config.scale) - buttonSize/2, by, buttonSize, 2, false, mouseX, mouseY, fg, config);
         g.pose().popMatrix();
         // The compact original 95px card is rendered without unrelated HUD indicators.
     }
@@ -146,7 +146,7 @@ public final class MusicRenderer {
         int h = Math.round(CARD_H * config.scale);
         if (mx < x || mx > x + w || my < y || my > y + h) return false;
         int pad = Math.round(10 * config.scale), art = Math.round(45 * config.scale);
-        int by = y + pad + art + Math.round(20 * config.scale);
+        int by = y + pad + art + Math.round(17 * config.scale);
         int sz = Math.round(18 * config.scale);
         int cx = mc.getWindow().getGuiScaledWidth() / 2;
         int delta = Math.round(30 * config.scale);
@@ -160,19 +160,43 @@ public final class MusicRenderer {
         return mx >= centerX - sz/2 - 4 && mx <= centerX + sz/2 + 4 && my >= y - 5 && my <= y + sz + 7;
     }
 
-    private static void drawButton(GuiGraphicsExtractor g, int x, int y, int sz, String icon,
-                                   int mx, int my, int fg, MusicConfig cfg) {
+    /** Pixel-accurate original Zenith media controls; no missing font glyphs. */
+    private static void drawButton(GuiGraphicsExtractor g, int x, int y, int sz, int control,
+                                   boolean playing, int mx, int my, int fg, MusicConfig cfg) {
         boolean hover = mx >= x && mx <= x + sz && my >= y && my <= y + sz;
-        int index = x < Minecraft.getInstance().getWindow().getGuiScaledWidth()/2 - sz ? 0
-                : x > Minecraft.getInstance().getWindow().getGuiScaledWidth()/2 ? 2 : 1;
-        float hovered = HOVERS[index].update(hover ? 1f : 0f);
+        float hovered = HOVERS[control].update(hover ? 1f : 0f);
         int base = cfg.liquidGlass ? 0x11000000 : 0x22ffffff;
         int target = cfg.liquidGlass ? 0x33000000 : 0x66ffffff;
-        int baseAlpha = base >>> 24, targetAlpha = target >>> 24;
-        int blendAlpha = Math.round(baseAlpha + (targetAlpha-baseAlpha)*hovered);
-        pill(g, x, y, sz, sz, sz/2f, (blendAlpha << 24) | (base & 0x00ffffff));
-        Minecraft mc = Minecraft.getInstance();
-        center(g, mc, icon, x + sz/2, y + (sz-8)/2, fg);
+        int blended = Math.round((base >>> 24) + ((target >>> 24) - (base >>> 24)) * hovered);
+        pill(g, x, y, sz, sz, sz/2f, (blended << 24) | (base & 0x00ffffff));
+        float sf = sz / 18f;
+        float cx = x + sz / 2f, cy = y + sz / 2f;
+        switch (control) {
+            case 0 -> { // previous; original has a left triangle and narrow stop bar
+                pill(g,cx-5f*sf,cy-3.5f*sf,1.5f*sf,7f*sf,.75f*sf,fg);
+                triangle(g,cx-1f*sf,cy,5.5f*sf,false,fg,sf);
+            }
+            case 1 -> { // playing -> pause, paused -> play
+                if (playing) {
+                    pill(g,cx-3.5f*sf,cy-3.5f*sf,2.5f*sf,7f*sf,.75f*sf,fg);
+                    pill(g,cx+1f*sf,cy-3.5f*sf,2.5f*sf,7f*sf,.75f*sf,fg);
+                } else triangle(g,cx-2.5f*sf,cy,6.5f*sf,true,fg,sf);
+            }
+            case 2 -> { // next
+                triangle(g,cx-3.5f*sf,cy,5.5f*sf,true,fg,sf);
+                pill(g,cx+3.5f*sf,cy-3.5f*sf,1.5f*sf,7f*sf,.75f*sf,fg);
+            }
+        }
+    }
+
+    /** Port of MusicPlayerCard's original 5-step SDF triangle construction. */
+    private static void triangle(GuiGraphicsExtractor g, float x, float centerY,
+                                 float size, boolean right, int color, float scale) {
+        float stepWidth = size/5f;
+        for(int i=0;i<5;i++) {
+            float height=(right ? i+1f : 5f-i)*size/5f;
+            pill(g,x+i*stepWidth,centerY-height/2,stepWidth,height,.2f*scale,color);
+        }
     }
 
     private static void drawArtwork(GuiGraphicsExtractor g, int x, int y, int sz, int accent, float alpha) {
